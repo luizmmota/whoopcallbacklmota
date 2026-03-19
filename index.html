@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connecting — Luiz Mota Training Agent</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0d0d0d;
+      --paper: #f9f7f2;
+      --accent: #1a3a2a;
+      --accent-light: #2e6648;
+      --rule: #d8d3c8;
+      --muted: #6b6560;
+      --highlight: #e8f0eb;
+      --success: #2e6648;
+      --error: #8b2020;
+      --error-bg: #fdf0f0;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* background texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 40px,
+        rgba(0,0,0,.015) 40px,
+        rgba(0,0,0,.015) 41px
+      );
+      pointer-events: none;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      padding: 52px 48px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 4px 32px rgba(0,0,0,.06);
+      animation: rise .45s ease both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ── States ── */
+    .icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      font-size: 28px;
+    }
+    .icon.loading { background: var(--highlight); animation: pulse 1.4s ease-in-out infinite; }
+    .icon.success { background: var(--highlight); }
+    .icon.error   { background: var(--error-bg); }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.08); opacity: .75; }
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+      font-weight: 400;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    /* ── Code box ── */
+    .code-box {
+      display: none;
+      background: var(--highlight);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .code-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      margin-bottom: 8px;
+    }
+    .code-value {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    /* ── Copy button ── */
+    .copy-btn {
+      display: none;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      margin-bottom: 16px;
+    }
+    .copy-btn:hover { background: var(--accent-light); }
+    .copy-btn:active { transform: scale(.97); }
+    .copy-btn.copied { background: #4caf50; }
+
+    .close-hint {
+      display: none;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── Error state ── */
+    .error-detail {
+      display: none;
+      background: var(--error-bg);
+      border: 1px solid #f0c0c0;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--error);
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 2px solid var(--rule);
+      border-top-color: var(--accent-light);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-bottom: 4px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Branding ── */
+    .brand {
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: .02em;
+    }
+    .brand strong { color: var(--accent); font-weight: 600; }
+
+    @media (max-width: 560px) {
+      .card { padding: 36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card" id="card">
+
+  <!-- Loading state (default) -->
+  <div class="icon loading" id="icon">⚡</div>
+  <h1 id="heading">Connecting…</h1>
+  <p class="subtitle" id="subtitle">Completing your WHOOP authorization.<br>Just a moment.</p>
+
+  <!-- Code display -->
+  <div class="code-box" id="codeBox">
+    <div class="code-label">Authorization Code</div>
+    <div class="code-value" id="codeValue"></div>
+  </div>
+
+  <!-- Error detail -->
+  <div class="error-detail" id="errorDetail"></div>
+
+  <!-- Actions -->
+  <button class="copy-btn" id="copyBtn" onclick="copyCode()">Copy Authorization Code</button>
+  <p class="close-hint" id="closeHint">You may now close this tab and return to the app.</p>
+
+  <div class="brand">
+    <strong>Luiz Mota Training Agent</strong><br>
+    Powered by WHOOP API
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const code   = params.get('code');
+  const error  = params.get('error');
+  const state  = params.get('state');
+
+  const icon      = document.getElementById('icon');
+  const heading   = document.getElementById('heading');
+  const subtitle  = document.getElementById('subtitle');
+  const codeBox   = document.getElementById('codeBox');
+  const codeValue = document.getElementById('codeValue');
+  const copyBtn   = document.getElementById('copyBtn');
+  const closeHint = document.getElementById('closeHint');
+  const errorDetail = document.getElementById('errorDetail');
+
+  if (code) {
+    // ── Success ──
+    icon.textContent = '✅';
+    icon.classList.replace('loading', 'success');
+    heading.textContent = 'Authorization Successful';
+    subtitle.textContent = 'WHOOP has been connected to Luiz Mota Training Agent.';
+    codeValue.textContent = code;
+    codeBox.style.display = 'block';
+    copyBtn.style.display = 'inline-block';
+    closeHint.style.display = 'block';
+
+  } else if (error) {
+    // ── Error ──
+    icon.textContent = '❌';
+    icon.classList.replace('loading', 'error');
+    heading.textContent = 'Authorization Failed';
+    subtitle.textContent = 'Something went wrong while connecting your WHOOP account.';
+    errorDetail.textContent = 'Error: ' + decodeURIComponent(error);
+    errorDetail.style.display = 'block';
+    closeHint.style.display = 'block';
+    closeHint.textContent = 'Please close this tab and try again.';
+
+  } else {
+    // ── No params — likely visited directly ──
+    icon.textContent = '🔗';
+    icon.classList.remove('loading');
+    heading.textContent = 'Redirect Endpoint';
+    subtitle.textContent = 'This page is the OAuth callback for Luiz Mota Training Agent. It is not intended to be visited directly.';
+  }
+
+  function copyCode() {
+    navigator.clipboard.writeText(code).then(() => {
+      copyBtn.textContent = '✓ Copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy Authorization Code';
+        copyBtn.classList.remove('copied');
+      }, 2500);
+    });
+  }
+</script>
+
+</body>
+</html>
